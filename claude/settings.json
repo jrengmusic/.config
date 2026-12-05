@@ -74,16 +74,33 @@
   },
   "enabledPlugins": {
     "lua-lsp@claude-plugins-official": true,
-    "cc-plugin-easel@builtin": false
+    "cc-plugin-easel@builtin": false,
+    "cloudflare@cloudflare": true
+  },
+  "extraKnownMarketplaces": {
+    "carol-marketplace": {
+      "source": {
+        "source": "directory",
+        "path": "/Users/jreng/.carol/claude"
+      }
+    },
+    "cloudflare": {
+      "source": {
+        "source": "github",
+        "repo": "cloudflare/skills"
+      }
+    }
   },
   "outputStyle": "CAROL",
   "effortLevel": "medium",
   "modelSettings": {
     "claude-opus-5-5": {
-      "effortLevel": "medium"
+      "effortLevel": "high",
+      "autoCompactWindow": 800000
     },
     "claude-fable-5-2": {
-      "effortLevel": "medium"
+      "effortLevel": "high",
+      "autoCompactWindow": 600000
     },
     "claude-sonnet-5-5": {
       "effortLevel": "medium"
@@ -92,10 +109,12 @@
       "effortLevel": "medium"
     }
   },
+  "autoCompactWindow": 600000,
   "promptSuggestionEnabled": false,
   "awaySummaryEnabled": false,
   "tui": "fullscreen",
   "skipDangerousModePermissionPrompt": true,
+  "theme": "custom:gfx",
   "switchModelsOnFlag": false,
   "showTurnDuration": false,
   "remoteControlAtStartup": true,

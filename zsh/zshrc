@@ -104,7 +104,7 @@ export FZF_CTRL_T_OPTS="--preview '$HOME/.config/zsh/fzf-end.sh {}' \
   --bind 'ctrl-y:execute-silent(echo {} | ${_CLIP_CMD})+abort'"
 
 # Ctrl+F for file search
-bindkey '^F' fzf-file-widget
+# bindkey '^F' fzf-file-widget
 
 # zsh-syntax-highlighting
 [ -f "$_ZSH_HL/zsh-syntax-highlighting.zsh" ] && source "$_ZSH_HL/zsh-syntax-highlighting.zsh"
