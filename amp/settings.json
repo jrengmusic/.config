@@ -38,5 +38,7 @@
         "${HOME}/.carol/agy/mcp/worker-server.mjs"
       ]
     }
-  }
+  },
+  "amp.terminal.vimMode": true,
+  "amp.remoteThreadCreation.enabled": true
 }

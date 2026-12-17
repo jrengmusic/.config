@@ -197,6 +197,37 @@ local function closeOutputWindows()
   end
 end
 
+local LOG_NAMESPACE = vim.api.nvim_create_namespace('build-log')
+
+-- Highlight group of one SGR parameter list: truecolour foreground, or nil
+-- for a reset and for every other attribute.
+local function getLogColour(parameters)
+  local red, green, blue = parameters:match('38;2;(%d+);(%d+);(%d+)')
+  if red then
+    local hex = ('%02x%02x%02x'):format(red, green, blue)
+    vim.api.nvim_set_hl(0, 'BuildLog' .. hex, { fg = '#' .. hex })
+    return 'BuildLog' .. hex
+  end
+end
+
+-- Splits one log segment at its CSI sequences: the plain text, its coloured
+-- spans as { startColumn, endColumn, colour }, and the colour still active at
+-- its end, which the next line continues.
+local function getLogText(segment, colour)
+  local text, spans, position = '', {}, 1
+  while position do
+    local first, last, parameters, final = segment:find('\27%[([%d;?]*)(%a)', position)
+    local chunk = segment:sub(position, first and first - 1)
+    if colour and chunk ~= '' then
+      spans[#spans + 1] = { #text, #text + #chunk, colour }
+    end
+    text = text .. chunk
+    if final == 'm' then colour = getLogColour(parameters) end
+    position = last and last + 1
+  end
+  return text, spans, colour
+end
+
 -- Opens the build log window: a plain scratch buffer that traffic's
 -- onLines batch-appends into — no terminal emulation, so an output burst
 -- costs one buffer append per flush tick instead of per-chunk vterm
@@ -218,9 +249,23 @@ local function openLogWindow(height)
   -- late flush ticks from an aborted job may still arrive — both are
   -- expected states, not errors. Tail-follow only while the window still
   -- shows this buffer.
+  local colour
   local function appendLines(batch)
     if vim.api.nvim_buf_is_valid(buf) then
-      vim.api.nvim_buf_set_lines(buf, -1, -1, false, batch)
+      local lines, lineSpans = {}, {}
+      for _, line in ipairs(batch) do
+        for _, segment in ipairs(vim.split(line:gsub('^\r+', ''), '\r', { plain = true })) do
+          lines[#lines + 1], lineSpans[#lineSpans + 1], colour = getLogText(segment, colour)
+        end
+      end
+      local firstLine = vim.api.nvim_buf_line_count(buf)
+      vim.api.nvim_buf_set_lines(buf, -1, -1, false, lines)
+      for index, spans in ipairs(lineSpans) do
+        for _, span in ipairs(spans) do
+          local startColumn, endColumn, group = unpack(span)
+          vim.api.nvim_buf_set_extmark(buf, LOG_NAMESPACE, firstLine + index - 1, startColumn, { end_col = endColumn, hl_group = group })
+        end
+      end
       if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == buf then
         vim.api.nvim_win_set_cursor(win, { vim.api.nvim_buf_line_count(buf), 0 })
       end
