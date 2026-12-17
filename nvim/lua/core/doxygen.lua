@@ -11,7 +11,7 @@ local M = {}
 
 local is_windows = vim.fn.has('win32') == 1
 
-local DOT_MAX_NODES = 100
+local DOT_MAX_NODES = 200
 local TERMINAL_HEIGHT = 15
 
 -- Half of logical cores, floor, minimum 1 — same vim.uv API on both platforms,
@@ -57,6 +57,10 @@ local COMMON_LIB_EXCLUDES = {
 local VENDOR_DIR_NAMES = {
   'sdk',
   'freetype',
+  'harfbuzz',
+  'sheenbidi',
+  'zlib',
+  'pnglib',
   'vma',
   'glm',
   'moltenVK',
@@ -93,6 +97,7 @@ end
 -- JUCE doc locations from the project state's JUCE root. JUCE runs from
 -- doxy_dir so its @INCLUDE = Doxyfile resolves.
 local function get_juce(project)
+  if project.dependencies.juce == nil then return nil end
   local juce_root = normalize_path(project.dependencies.juce.root)
   return {
     root     = juce_root,
@@ -138,9 +143,9 @@ local OBSOLETE_TAG_LINE = '\nDOT_MULTI_TARGETS[^\n]*'
 
 -- Text of JUCE's own Doxyfile without the obsolete tag line. The JUCE
 -- checkout stays untouched.
-local function get_juce_doxyfile_text(juce)
-  local jf = io.open(juce.doxyfile, 'r')
-  assert(jf, '[doxygen] Missing JUCE Doxyfile: ' .. juce.doxyfile)
+local function get_base_doxyfile_text(doxyfile_path)
+  local jf = io.open(doxyfile_path, 'r')
+  assert(jf, '[doxygen] Missing base Doxyfile: ' .. doxyfile_path)
   local content = jf:read('*a')
   jf:close()
   return (content:gsub(OBSOLETE_TAG_LINE, ''))
@@ -165,7 +170,7 @@ local function make_juce_doxyfile(juce, output)
   content = content:gsub('__DOT_NUM_THREADS__', tostring(dot_num_threads()))
   content = content:gsub('__GENERATE_HTML__',   output.generate_html)
   content = content:gsub('__HAVE_DOT__',        output.have_dot)
-  local juce_text = get_juce_doxyfile_text(juce)
+  local juce_text = get_base_doxyfile_text(juce.doxyfile)
   content = content:gsub('__JUCE_DOXYFILE__', function() return juce_text end)
   local tmp = vim.fn.tempname()
   local out = io.open(tmp, 'w')
@@ -185,19 +190,25 @@ local function make_lib_doxyfile(juce, lib_root, name, brief, output)
   local content = tf:read('*a')
   tf:close()
 
-  local juce_rel = relpath(lib_root .. '/docs', juce.root)
+  local tagfiles = ''
+  local base_doxyfile = lib_root .. '/docs/doxygen/Doxyfile'
+  if juce ~= nil then
+    local juce_rel = relpath(lib_root .. '/docs', juce.root)
+    tagfiles = juce_rel .. '/docs/tagfile.xml=../' .. juce_rel .. '/docs/html'
+    base_doxyfile = juce.doxyfile
+  end
 
   content = content:gsub('__PROJECT_NAME__',  name)
   content = content:gsub('__PROJECT_BRIEF__', brief)
   content = content:gsub('__INPUT__',         lib_root)
-  content = content:gsub('__TAGFILES__',      juce_rel .. '/docs/tagfile.xml=../' .. juce_rel .. '/docs/html')
+  content = content:gsub('__TAGFILES__',      tagfiles)
   content = content:gsub('__DOT_MAX_NODES__',    tostring(DOT_MAX_NODES))
   content = content:gsub('__DOT_NUM_THREADS__',  tostring(dot_num_threads()))
   content = content:gsub('__EXCLUDE_PATTERNS__', format_exclude_patterns())
   content = content:gsub('__GENERATE_HTML__',    output.generate_html)
   content = content:gsub('__HAVE_DOT__',         output.have_dot)
-  local juce_text = get_juce_doxyfile_text(juce)
-  content = content:gsub('__JUCE_DOXYFILE__', function() return juce_text end)
+  local base_text = get_base_doxyfile_text(base_doxyfile)
+  content = content:gsub('__JUCE_DOXYFILE__', function() return base_text end)
 
   local tmp = vim.fn.tempname()
   local out = io.open(tmp, 'w')
@@ -229,12 +240,14 @@ local function make_project_doxyfile(juce, lib_root, root)
 
   local proj_docs = root .. '/docs'
   local lib_rel   = relpath(proj_docs, lib_root)
-  local juce_rel  = relpath(proj_docs, juce.root)
-  local lib_tag   = lib_rel  .. '/docs/tagfile.xml=' .. lib_rel  .. '/docs/html'
-  local juce_tag  = juce_rel .. '/docs/tagfile.xml=' .. juce_rel .. '/docs/html'
+  local tagfiles  = lib_rel .. '/docs/tagfile.xml=' .. lib_rel .. '/docs/html'
+  if juce ~= nil then
+    local juce_rel = relpath(proj_docs, juce.root)
+    tagfiles = tagfiles .. ' \\\n                         ' .. juce_rel .. '/docs/tagfile.xml=' .. juce_rel .. '/docs/html'
+  end
 
   content = content:gsub('__INPUT__',    root .. '/Source')
-  content = content:gsub('__TAGFILES__', lib_tag .. ' \\\n                         ' .. juce_tag)
+  content = content:gsub('__TAGFILES__', tagfiles)
 
   local tmp = vim.fn.tempname()
   local out = io.open(tmp, 'w')
@@ -291,13 +304,15 @@ local function run_in_terminal(juce, juce_doxy_tmp, lib_doxy_tmp, lib_root, proj
   vim.api.nvim_set_current_buf(term_buf)
   local term_win = vim.api.nvim_get_current_win()
 
+  local juce_doxy_dir = juce and juce.doxy_dir or ''
+  local juce_root     = juce and juce.root     or ''
   local args = is_windows
     and { 'bash', SCRIPT,
-          juce_doxy_tmp or '', juce.doxy_dir, juce.root,
+          juce_doxy_tmp or '', juce_doxy_dir, juce_root,
           lib_doxy_tmp  or '', lib_root      or '',
           proj_doxy_tmp or '', proj_dir      or '' }
     or  { SCRIPT,
-          juce_doxy_tmp or '', juce.doxy_dir, juce.root,
+          juce_doxy_tmp or '', juce_doxy_dir, juce_root,
           lib_doxy_tmp  or '', lib_root      or '',
           proj_doxy_tmp or '', proj_dir      or '' }
 
@@ -360,7 +375,7 @@ function M.build(root)
     root = normalize_path(project.manifest.root)
     local lib_root = M.detect_lib_root(root)
     local juce     = get_juce(project)
-    local juce_tmp = make_juce_doxyfile(juce, OUTPUTS.full)
+    local juce_tmp = juce and make_juce_doxyfile(juce, OUTPUTS.full) or nil
     local lib_tmp  = make_lib_doxyfile_for(juce, lib_root, OUTPUTS.full)
     local proj_tmp = make_project_doxyfile(juce, lib_root, root)
     local proj_dir = ensure_project_docs_dir(root)
@@ -377,7 +392,12 @@ end
 function M.get_watch_dirs(root)
   local project = get_project(root)
   if not project then return nil end
-  return { get_juce(project).modules, M.detect_lib_root(root), normalize_path(project.manifest.root) .. '/Source' }
+  local dirs = {}
+  local juce = get_juce(project)
+  if juce ~= nil then dirs[#dirs + 1] = juce.modules end
+  dirs[#dirs + 1] = M.detect_lib_root(root)
+  dirs[#dirs + 1] = normalize_path(project.manifest.root) .. '/Source'
+  return dirs
 end
 
 -- Rebuild only what is stale, XML only (the XML is what agents read). Called by
@@ -387,7 +407,7 @@ local function build_stale(project)
   local root = normalize_path(project.manifest.root)
   local lib_root = M.detect_lib_root(root)
   local juce = get_juce(project)
-  local juce_stale = is_stale(juce.modules, juce.root .. '/docs/xml/index.xml')
+  local juce_stale = juce ~= nil and is_stale(juce.modules, juce.root .. '/docs/xml/index.xml') or false
   local lib_stale  = is_stale(lib_root,     lib_root  .. '/docs/xml/index.xml')
   local proj_stale = is_stale(root .. '/Source', root .. '/docs/xml/index.xml')
 

@@ -1,1 +1,1 @@
-/Users/jreng/.carol/.amp/plugins/carol.ts
+/Users/jreng/.carol/amp/plugins/carol/index.ts

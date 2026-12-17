@@ -72,7 +72,8 @@ end
 -- The project state's JUCE root, or nil outside a project.
 local function get_juce_path()
   local project = get_project()
-  return project and project.dependencies.juce.root or nil
+  local juce = project and project.dependencies.juce
+  return juce and juce.root or nil
 end
 
 -- A compile-database entry under a configuration's build directory is

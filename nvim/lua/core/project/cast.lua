@@ -25,7 +25,7 @@ local PROFILE_MANIFEST = 'profile-info.md'
 -- The manifest contract: every table and every ## cmake key the AST is
 -- built from. A manifest missing any of them is not a project.
 local REQUIRED_TABLES = { 'index', 'project info', 'cmake', 'toolchain' }
-local REQUIRED_CMAKE_KEYS = { 'jucePath', 'userModulePath', 'targetName', 'productName', 'juceTargetFunction', 'bundleIdentifier' }
+local REQUIRED_CMAKE_KEYS = { 'userModulePath', 'targetName', 'productName', 'bundleIdentifier' }
 
 local is_windows = vim.fn.has('win32') == 1
 local PLATFORM = is_windows and 'win' or 'mac'
@@ -64,6 +64,12 @@ local APPLICATION_LAYOUT = {
   juce_add_gui_app = { type = 'executable',
                        mac = '{artefacts}/{name}.app/Contents/MacOS/{name}',
                        win = '{artefacts}/{name}.exe' },
+}
+
+local EXECUTABLE_LAYOUT = {
+  type = 'executable',
+  mac = '{buildDir}/{name}',
+  win = '{buildDir}/{name}.exe',
 }
 
 local CAPABILITIES = {
@@ -166,7 +172,9 @@ local function getLayouts(cmake, formats)
     end
     return layouts
   end
-  return { { name = cmake.productName, layout = APPLICATION_LAYOUT[cmake.juceTargetFunction] } }
+  local layout = EXECUTABLE_LAYOUT
+  if cmake.juceTargetFunction ~= nil then layout = APPLICATION_LAYOUT[cmake.juceTargetFunction] end
+  return { { name = cmake.productName, layout = layout } }
 end
 
 local function getProduct(layout, configurations, targetName, productName)
@@ -263,15 +271,9 @@ local function getCompile(configurations)
       end
       assert(sourceEntry, 'cast: no source entry in compile database ' .. database)
       local flags = getFlags(sourceEntry)
-      local juceHeaders = {}
-      for _, flag in ipairs(flags) do
-        local module = flag:match('^%-DJUCE_MODULE_AVAILABLE_(juce_[%w_]+)=1$')
-        if module then juceHeaders[#juceHeaders + 1] = module .. '/' .. module .. '.h' end
-      end
       compile[key] = {
         database = database,
         flags = flags,
-        juceHeaders = juceHeaders,
       }
     end
   end
@@ -332,7 +334,7 @@ end
 -- terms.
 local function getVariables(root, cmake)
   local variables = { CMAKE_CURRENT_SOURCE_DIR = root }
-  variables.CAST_JUCE_PATH = getPath(cmake.jucePath, variables)
+  variables.CAST_JUCE_PATH = cmake.jucePath and getPath(cmake.jucePath, variables) or nil
   variables.CAST_USER_MODULE_PATH = getPath(cmake.userModulePath, variables)
   return variables
 end
@@ -362,7 +364,7 @@ function M.build(root, selection)
     manifest = { root = root, name = info.projectName, version = info.versionString, id = cmake.bundleIdentifier },
     toolchain = { name = 'cast', manifest = M.TOOLCHAIN_MANIFEST },
     dependencies = {
-      juce = { root = variables.CAST_JUCE_PATH, modules = getColumn(getRows(byHeading, 'juce module'), 'value') },
+      juce = cmake.jucePath and { root = variables.CAST_JUCE_PATH, modules = getColumn(getRows(byHeading, 'juce module'), 'value') } or nil,
       user = { root = variables.CAST_USER_MODULE_PATH, modules = getUserModules(getRows(byHeading, 'user module'), variables) },
     },
     configurations = configurations,
