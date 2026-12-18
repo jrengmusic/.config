@@ -58,7 +58,7 @@ Install these manually before running the setup script:
 3. **Neovim** — `winget install Neovim.Neovim`
 4. **btop4win** — `winget install aristocratos.btop4win` (x64-only, runs under emulation on ARM64)
 
-Everything else (git, go, node, npm, bun, python, cmake, ninja, eza, fzf, bat, jq, zoxide, pyright, cmake-language-server, lua-language-server, stylua) is installed by the setup script.
+Everything else (git, go, bun, python, cmake, ninja, eza, fzf, bat, jq, zoxide, lua-language-server, stylua) is installed by the setup script.
 
 > **ARM64 note:** `uname -m` always returns `x86_64` in every MSYS2 environment — the MSYS2 runtime is an x64 binary running under Windows x64 emulation ([msys2-runtime#171](https://github.com/msys2/msys2-runtime/issues/171)). `PROCESSOR_ARCHITECTURE` is also unreliable: Windows reports `AMD64` for x64 bash processes even on ARM64 hardware ([MSYS2-packages#4960](https://github.com/msys2/MSYS2-packages/issues/4960)).
 >
@@ -87,7 +87,7 @@ bash /c/Users/$(whoami)/.config/bootstrap.sh
 Then restart MSYS2.
 
 Notes:
-- LSP servers: clangd from the VS Llvm folder (beside clang-cl), pyright from MSYS2, cmake-language-server from pipx, lua-language-server and stylua from GitHub releases. No Mason.
+- LSP servers: clangd from the VS Llvm folder (beside clang-cl), lua-language-server and stylua from GitHub releases. No Mason.
 - The DAP adapter is whatdbg, installed by bootstrap.sh to `~/.local/bin/whatdbg.exe`.
 
 ## What the Setup Script Does
@@ -137,7 +137,6 @@ Via `pacman` (prefix is `mingw-w64-x86_64-` on x64, `mingw-w64-clang-aarch64-` o
 - `zsh`, `unzip`, `zip` (msys only, no UCRT or ARM64 build)
 - `<prefix>-git`, `<prefix>-git-lfs`
 - `<prefix>-go`
-- `<prefix>-nodejs` (includes npm)
 - `<prefix>-python`, `<prefix>-python-pip`, `<prefix>-python-pipx`
 - `<prefix>-eza`, `<prefix>-fzf`, `<prefix>-bat`, `<prefix>-gcc`
 - `<prefix>-fd`, `<prefix>-ripgrep`, `<prefix>-jq`
@@ -179,10 +178,10 @@ With `XDG_CONFIG_HOME=C:\Users\<name>\.config` set as a Windows env var, nvim re
 
 | Tool | Binary Location | Command | Install Method |
 |---|---|---|---|
-| Claude Code | npm global | `claude` | `npm install -g @anthropic-ai/claude-code` |
+| Claude Code | `~/.local/bin/claude.exe` | `claude` | `irm https://claude.ai/install.ps1 \| iex` (native installer, via `powershell.exe`) |
 | carol (script) | `~/.carol/bin/carol` → `~/.local/bin/carol` | `carol` | Symlink from cloned repo |
 
-**Claude Code on Windows**: The native installers (`.ps1`, `.cmd`) do not work under MSYS2/zsh. npm is the only working method. Ignore the "moving to native installation" warning — it does not apply here. The `CLAUDE_CODE_GIT_BASH_PATH` env var must point to MSYS2 bash since Git for Windows is not installed.
+**Claude Code on Windows**: `bootstrap-windows.sh` runs the native installer through `powershell.exe`. The `CLAUDE_CODE_GIT_BASH_PATH` env var must point to MSYS2 bash since Git for Windows is not installed.
 
 Clone carol repo:
 
@@ -314,7 +313,7 @@ Terminal behavior on build:
 ~/.zprofile → ~/.config/zsh/zprofile   # Symlink (same as macOS)
 ~/.local/bin/                           # All tool symlinks (single PATH entry)
 ~/.carol/                               # Carol repo + carol script
-~/.local/bin/claude                     # Claude Code (npm global symlink)
+~/.local/bin/claude.exe                 # Claude Code (native installer)
 
 /c/msys64/etc/nsswitch.conf             # MSYS2: db_home: windows
 /c/msys64/ucrt64.ini                    # MSYS2: native symlinks, MSYSTEM

@@ -33,7 +33,7 @@
       ]
     },
     "worker": {
-      "command": "node",
+      "command": "bun",
       "args": [
         "${HOME}/.carol/agy/mcp/worker-server.mjs"
       ]

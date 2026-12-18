@@ -121,7 +121,6 @@ PACMAN_PKGS=(
     zsh
     "${PKG_PREFIX}-git-lfs"
     "${PKG_PREFIX}-go"
-    "${PKG_PREFIX}-nodejs"
     "${PKG_PREFIX}-eza"
     "${PKG_PREFIX}-fzf"
     "${PKG_PREFIX}-bat"
@@ -148,33 +147,22 @@ else
 fi
 
 # ============================================================================
-# 4. Claude Code (npm global)
+# 4. Claude Code (native installer)
 # ============================================================================
 step "4. Remove Claude Code"
 
 if command -v claude &>/dev/null; then
-    npm uninstall -g @anthropic-ai/claude-code 2>/dev/null
-    info "Uninstalled Claude Code"
+    rm -f "$WINDOWS_HOME/.local/bin/claude.exe"
+    rm -rf "$WINDOWS_HOME/.local/share/claude"
+    info "Removed Claude Code"
 else
     info "Claude Code not installed, skipping"
 fi
 
 # ============================================================================
-# 5. cmake-language-server (pipx)
+# 5. Standalone tools (~/.local/bin)
 # ============================================================================
-step "5. Remove cmake-language-server"
-
-if command -v cmake-language-server &>/dev/null; then
-    pipx uninstall cmake-language-server 2>/dev/null || warn "pipx uninstall failed"
-    info "Uninstalled cmake-language-server"
-else
-    info "cmake-language-server not installed, skipping"
-fi
-
-# ============================================================================
-# 6. Standalone tools (~/.local/bin)
-# ============================================================================
-step "6. Remove standalone tools and symlinks"
+step "5. Remove standalone tools and symlinks"
 
 rm -f "$WINDOWS_HOME/.local/bin/oh-my-posh.exe" && info "Removed oh-my-posh"
 rm -f "$WINDOWS_HOME/.local/bin/zoxide.exe" && info "Removed zoxide"
@@ -184,38 +172,38 @@ rm -f "$WINDOWS_HOME/.local/bin/bun" "$WINDOWS_HOME/.local/bin/bun.exe" && info 
 rm -f "$WINDOWS_HOME/.local/bin/carol" && info "Removed carol symlink"
 
 # ============================================================================
-# 7. bun
+# 6. bun
 # ============================================================================
-step "7. Remove bun"
+step "6. Remove bun"
 
 rm -rf "$WINDOWS_HOME/.bun" && info "Removed ~/.bun"
 
 # ============================================================================
-# 8. zsh-syntax-highlighting
+# 7. zsh-syntax-highlighting
 # ============================================================================
-step "8. Remove zsh-syntax-highlighting"
+step "7. Remove zsh-syntax-highlighting"
 
 rm -rf /usr/share/zsh-syntax-highlighting && info "Removed zsh-syntax-highlighting"
 
 # ============================================================================
-# 9. Carol
+# 8. Carol
 # ============================================================================
-step "9. Remove carol"
+step "8. Remove carol"
 
 rm -rf "$WINDOWS_HOME/.carol" && info "Removed ~/.carol"
 
 # ============================================================================
-# 10. zsh dotfile symlinks
+# 9. zsh dotfile symlinks
 # ============================================================================
-step "10. Remove zsh dotfile symlinks"
+step "9. Remove zsh dotfile symlinks"
 
 rm -f "$WINDOWS_HOME/.zshrc" && info "Removed ~/.zshrc symlink"
 rm -f "$WINDOWS_HOME/.zprofile" && info "Removed ~/.zprofile symlink"
 
 # ============================================================================
-# 11. nvim data (lazy plugins, state)
+# 10. nvim data (lazy plugins, state)
 # ============================================================================
-step "11. Remove nvim data"
+step "10. Remove nvim data"
 
 rm -rf "$WINDOWS_HOME/AppData/Local/nvim-data" && info "Removed nvim-data"
 rm -rf "$WINDOWS_HOME/.local/share/nvim" && info "Removed ~/.local/share/nvim"
@@ -223,9 +211,9 @@ rm -rf "$WINDOWS_HOME/.local/state/nvim" && info "Removed ~/.local/state/nvim"
 rm -rf "$WINDOWS_HOME/.cache/nvim" && info "Removed ~/.cache/nvim"
 
 # ============================================================================
-# 12. MSYS2 ini files (restore defaults)
+# 11. MSYS2 ini files (restore defaults)
 # ============================================================================
-step "12. Restore MSYS2 ini defaults"
+step "11. Restore MSYS2 ini defaults"
 
 ARCH_INI="/c/msys64/${MSYSTEM,,}.ini"
 if [[ -f "$ARCH_INI" ]]; then
@@ -241,9 +229,9 @@ if [[ -f "$MSYS2_INI" ]]; then
 fi
 
 # ============================================================================
-# 13. nsswitch.conf (restore default home)
+# 12. nsswitch.conf (restore default home)
 # ============================================================================
-step "13. Restore MSYS2 home directory"
+step "12. Restore MSYS2 home directory"
 
 NSSWITCH="/etc/nsswitch.conf"
 if grep -q "db_home: windows" "$NSSWITCH" 2>/dev/null; then

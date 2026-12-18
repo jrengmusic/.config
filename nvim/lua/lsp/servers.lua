@@ -59,8 +59,6 @@ function M.setup(capabilities)
         },
       },
     },
-    pyright = {},
-    cmake = {},
   }
 
   for name, cfg in pairs(servers) do

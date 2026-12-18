@@ -27,13 +27,6 @@ if [[ $OPERATING_SYSTEM == "windows" ]]; then
   export PATH="$HOME/.local/share/lua-language-server/bin:$PATH"
 fi
 
-# nvm (mac only)
-if [[ $OPERATING_SYSTEM != "windows" ]]; then
-  export NVM_DIR="$HOME/.nvm"
-  [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-  [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
-fi
-
 
 # Added by Antigravity CLI installer
 export PATH="/Users/jreng/.local/bin:$PATH"

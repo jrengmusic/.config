@@ -84,7 +84,6 @@ if [[ "$PLATFORM" == "macos-arm" ]]; then
         git-lfs
         neovim
         go
-        node
         eza
         fzf
         fd
@@ -99,8 +98,6 @@ if [[ "$PLATFORM" == "macos-arm" ]]; then
         btop
         lua-language-server
         stylua
-        pyright
-        cmake-language-server
         doxygen
         graphviz
     )
@@ -110,7 +107,6 @@ else
         git-lfs
         neovim
         go
-        nodejs22
         eza
         fzf
         fd
@@ -125,8 +121,6 @@ else
         btop
         lua-language-server
         stylua
-        pyright
-        cmake-language-server
         doxygen
         graphviz
     )
@@ -164,32 +158,20 @@ fi
 # ============================================================================
 step "3. bun"
 
-if command -v bun &>/dev/null; then
-    info "bun already installed"
+BUN_VERSION="1.3.9"
+
+if command -v bun &>/dev/null && [[ "$(bun --version)" == "$BUN_VERSION" ]]; then
+    info "bun $BUN_VERSION already installed"
 else
-    warn "Installing bun..."
-    curl -fsSL https://bun.sh/install | bash
-    info "bun installed"
+    warn "Installing bun $BUN_VERSION..."
+    curl -fsSL https://bun.sh/install | bash -s "bun-v$BUN_VERSION"
+    info "bun $BUN_VERSION installed"
 fi
 
 # ============================================================================
-# 4. nvm + node (fallback if not via package manager)
+# 4. zsh dotfile symlinks
 # ============================================================================
-step "4. nvm"
-
-export NVM_DIR="$HOME/.nvm"
-if [[ -d "$NVM_DIR" ]]; then
-    info "nvm already installed"
-else
-    warn "Installing nvm..."
-    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
-    info "nvm installed"
-fi
-
-# ============================================================================
-# 5. zsh dotfile symlinks
-# ============================================================================
-step "5. zsh dotfile symlinks"
+step "4. zsh dotfile symlinks"
 
 link_dotfile() {
     local src="$1" dst="$2"
@@ -206,9 +188,9 @@ link_dotfile "$HOME/.config/zsh/zshrc"   "$HOME/.zshrc"
 link_dotfile "$HOME/.config/zsh/zprofile" "$HOME/.zprofile"
 
 # ============================================================================
-# 6. Carol
+# 5. Carol
 # ============================================================================
-step "6. Carol"
+step "5. Carol"
 
 if [[ -d "$HOME/.carol" ]]; then
     info "~/.carol already exists"
@@ -252,22 +234,22 @@ for cmd in machine oracle; do
 done
 
 # ============================================================================
-# 7. Claude Code
+# 6. Claude Code
 # ============================================================================
-step "7. Claude Code"
+step "6. Claude Code"
 
 if command -v claude &>/dev/null; then
     info "claude already installed: $(which claude)"
 else
-    warn "Installing Claude Code via npm..."
-    npm install -g @anthropic-ai/claude-code
+    warn "Installing Claude Code (native installer)..."
+    curl -fsSL https://claude.ai/install.sh | bash
     info "Claude Code installed"
 fi
 
 # ============================================================================
-# 8. CLAUDE.md symlinks (SSOT from ~/.config)
+# 7. CLAUDE.md symlinks (SSOT from ~/.config)
 # ============================================================================
-step "8. CLAUDE.md symlinks"
+step "7. CLAUDE.md symlinks"
 
 # Global CLAUDE.md — ~/.claude/CLAUDE.md → ~/.config/claude/CLAUDE.md
 mkdir -p "$HOME/.claude"
@@ -348,9 +330,9 @@ else
 fi
 
 # ============================================================================
-# 9. Neovim
+# 8. Neovim
 # ============================================================================
-step "9. Neovim"
+step "8. Neovim"
 
 info "nvim uses XDG_CONFIG_HOME (~/.config/nvim) by default on macOS"
 
@@ -366,9 +348,9 @@ echo "  - clang-format: ~/.local/bin/clang-format → the Xcode toolchain (xcrun
 echo "  - DAP adapter: whatdbg (~/.local/bin/whatdbg)"
 
 # ============================================================================
-# 10. END terminal
+# 9. END terminal
 # ============================================================================
-step "10. END terminal"
+step "9. END terminal"
 
 if [[ -f "$HOME/.local/bin/END" || -d "/Applications/END.app" ]]; then
     info "END found"
@@ -380,9 +362,9 @@ echo ""
 echo "END terminal config: ~/.config/end/end.lua"
 
 # ============================================================================
-# 11. scout kernel sampling (password-free)
+# 10. scout kernel sampling (password-free)
 # ============================================================================
-step "11. scout kernel sampling"
+step "10. scout kernel sampling"
 
 if [[ -f "$HOME/Documents/Poems/dev/scout/Builds/Release/scout_artefacts/Release/scout" ]]; then
     bash "$HOME/.config/setup-scout.sh"
@@ -402,7 +384,7 @@ Key paths:
   nvim config:    ~/.config/nvim
   CLI tools:      ~/.local/bin/ (carol)
   Carol:          ~/.carol/bin/carol
-  Claude Code:    npm global (@anthropic-ai/claude-code)
+  Claude Code:    native installer (~/.local/bin/claude)
   CLAUDE.md SSOT: ~/.config/claude/CLAUDE.md
 
 EOF

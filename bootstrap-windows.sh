@@ -299,15 +299,13 @@ PACMAN_PKGS=(
     "${PKG_PREFIX}-git"
     "${PKG_PREFIX}-git-lfs"
     "${PKG_PREFIX}-go"
-    "${PKG_PREFIX}-nodejs"
     "${PKG_PREFIX}-eza"
     "${PKG_PREFIX}-fzf"
     "${PKG_PREFIX}-gcc"
     "${PKG_PREFIX}-ccache"
     "${PKG_PREFIX}-python"
     "${PKG_PREFIX}-python-pip"   # required by pipx
-    "${PKG_PREFIX}-python-pipx"  # installs cmake-language-server (step 4d)
-    "${PKG_PREFIX}-pyright"
+    "${PKG_PREFIX}-python-pipx"
     "${PKG_PREFIX}-fd"           # snacks.nvim file finder (find is disabled on Windows by snacks)
     "${PKG_PREFIX}-ripgrep"      # snacks.nvim grep search (<leader>fg)
     "${PKG_PREFIX}-doxygen"      # build-doxygen.sh
@@ -338,24 +336,19 @@ fi
 # ============================================================================
 step "4b. bun"
 
+BUN_VERSION="1.3.9"
 BUN_DIR="$WINDOWS_HOME/.bun/bin"
 mkdir -p "$BUN_DIR"
 
-if [[ -f "$BUN_DIR/bun.exe" ]]; then
-    info "bun already installed"
+if [[ -f "$BUN_DIR/bun.exe" ]] && [[ "$("$BUN_DIR/bun.exe" --version)" == "$BUN_VERSION" ]]; then
+    info "bun $BUN_VERSION already installed"
 else
-    warn "Downloading bun ($BUN_ARCH)..."
-    BUN_URL=$(curl -fsSL "https://api.github.com/repos/oven-sh/bun/releases/latest" \
-        | grep "browser_download_url.*bun-${BUN_ARCH}\.zip" | head -1 | cut -d '"' -f 4)
-    if [[ -n "$BUN_URL" ]]; then
-        curl -fsSL "$BUN_URL" -o /tmp/bun.zip
-        unzip -o /tmp/bun.zip "bun-${BUN_ARCH}/bun.exe" -d /tmp/bun-extract/
-        mv /tmp/bun-extract/bun-${BUN_ARCH}/bun.exe "$BUN_DIR/bun.exe"
-        rm -rf /tmp/bun.zip /tmp/bun-extract
-        info "bun installed to $BUN_DIR"
-    else
-        error "Failed to find bun release URL for $BUN_ARCH"
-    fi
+    warn "Downloading bun $BUN_VERSION ($BUN_ARCH)..."
+    curl -fsSL "https://github.com/oven-sh/bun/releases/download/bun-v$BUN_VERSION/bun-$BUN_ARCH.zip" -o /tmp/bun.zip
+    unzip -o /tmp/bun.zip "bun-${BUN_ARCH}/bun.exe" -d /tmp/bun-extract/
+    mv /tmp/bun-extract/bun-${BUN_ARCH}/bun.exe "$BUN_DIR/bun.exe"
+    rm -rf /tmp/bun.zip /tmp/bun-extract
+    info "bun $BUN_VERSION installed to $BUN_DIR"
 fi
 
 # ============================================================================
@@ -373,23 +366,9 @@ else
 fi
 
 # ============================================================================
-# 4d. cmake-language-server (via pipx — not in MSYS2 repos)
+# 4d. goreleaser (via go install — not in MSYS2 repos)
 # ============================================================================
-# Binary lands at ~/.local/bin/cmake-language-server (already in PATH).
-step "4d. cmake-language-server"
-
-if command -v cmake-language-server &>/dev/null; then
-    info "cmake-language-server already installed: $(cmake-language-server --version 2>&1 | head -1)"
-else
-    warn "Installing cmake-language-server via pipx..."
-    pipx install cmake-language-server
-    info "cmake-language-server installed"
-fi
-
-# ============================================================================
-# 4e. goreleaser (via go install — not in MSYS2 repos)
-# ============================================================================
-step "4e. goreleaser"
+step "4d. goreleaser"
 
 if command -v goreleaser &>/dev/null; then
     info "goreleaser already installed"
@@ -480,8 +459,8 @@ fi
 # ============================================================================
 step "5b. ~/.local/bin symlinks"
 
-# NOTE: Do NOT symlink MSYS2-native tools (zsh, python, node, go, bat, eza,
-# fzf, gcc, git-lfs, npm) into ~/.local/bin.
+# NOTE: Do NOT symlink MSYS2-native tools (zsh, python, go, bat, eza, fzf,
+# gcc, git-lfs) into ~/.local/bin.
 #
 # Reason: /usr/bin and ${MINGW_DIR}/bin are already in PATH (added above).
 # Many MSYS2 binaries (especially python.exe) are small launcher stubs that
@@ -549,8 +528,6 @@ step "9. Neovim LSP tools"
 
 echo "Notes:"
 echo "  - clangd: VS Llvm folder (step 3), the folder of clang-cl — shared by nvim and Claude Code"
-echo "  - pyright: MSYS2 (step 4) — ${MINGW_DIR}/bin"
-echo "  - cmake-language-server: pipx (step 4d)"
 echo "  - stylua, lua-language-server: GitHub releases (step 5)"
 echo "  - DAP adapter: whatdbg on both platforms"
 echo "  - whatdbg reads PDB symbols via dbgeng.dll (supports DAW plugin attach)"
@@ -593,20 +570,16 @@ for cmd in machine oracle; do
 done
 
 # ============================================================================
-# 11. Claude Code (via npm — native installer does not work on Windows/MSYS2)
+# 11. Claude Code (native installer)
 # ============================================================================
 step "11. Claude Code"
 
 if command -v claude &>/dev/null; then
     info "claude already installed: $(which claude)"
 else
-    # Stub ~/.zshrc at MSYS2 home so npm's postinstall zsh shell does not
-    # trigger the new-user wizard. ~ is still /home/<user> here — nsswitch
-    # change (db_home: windows) requires a restart to take effect.
-    [[ ! -f "$HOME/.zshrc" ]] && touch "$HOME/.zshrc"
-    info "Installing Claude Code via npm..."
-    npm install -g @anthropic-ai/claude-code
-    info "Note: npm may warn about native installation — ignore it, npm is the only working method on Windows/MSYS2"
+    info "Installing Claude Code (native installer)..."
+    powershell.exe -NoProfile -Command "irm https://claude.ai/install.ps1 | iex"
+    info "Claude Code installed to ~/.local/bin/claude.exe"
 fi
 
 # Global CLAUDE.md — symlink from config repo to ~/.claude/
@@ -748,7 +721,7 @@ Key paths:
   Build:          cast toolchain (~/.local/bin/cast, driven by nvim <leader>b*)
   CLI tools:      ~/.local/bin/ (zoxide, carol, END)
   Carol:          ~/.carol/bin/carol
-  Claude Code:    npm global (@anthropic-ai/claude-code)
+  Claude Code:    native installer (~/.local/bin/claude.exe)
   MSYS2 toolchain: ${MINGW_DIR}/bin/
 
 nvim keybindings:

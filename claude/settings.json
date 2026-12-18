@@ -41,14 +41,11 @@
       "Bash(git reset*)",
       "Bash(git stash*)",
       "Bash(git clean*)",
-      "Bash(git branch -D*)",
-      "Bash(python*)",
-      "Bash(python3*)",
-      "Bash(lua*)"
+      "Bash(git branch -D*)"
     ],
     "defaultMode": "bypassPermissions"
   },
-  "model": "opus",
+  "model": "fable",
   "skillOverrides": {
     "dataviz": "off",
     "claude-api": "off",
@@ -113,11 +110,16 @@
   "promptSuggestionEnabled": false,
   "awaySummaryEnabled": false,
   "tui": "fullscreen",
+  "voice": {
+    "enabled": false,
+    "mode": "hold"
+  },
   "skipDangerousModePermissionPrompt": true,
   "theme": "custom:gfx",
   "switchModelsOnFlag": false,
   "showTurnDuration": false,
   "remoteControlAtStartup": true,
   "inputNeededNotifEnabled": true,
-  "agentPushNotifEnabled": true
+  "agentPushNotifEnabled": true,
+  "voiceEnabled": false
 }
