@@ -25,38 +25,66 @@ local PROFILE_MANIFEST = 'profile-info.md'
 -- The manifest contract: every table and every ## cmake key the AST is
 -- built from. A manifest missing any of them is not a project.
 local REQUIRED_TABLES = { 'index', 'project info', 'cmake', 'toolchain' }
-local REQUIRED_CMAKE_KEYS = { 'userModulePath', 'targetName', 'productName', 'bundleIdentifier' }
+local REQUIRED_CMAKE_KEYS = { 'modulePath', 'targetName', 'productName', 'bundleIdentifier' }
+
+-- The tables that declare framework modules: ## modules in a JUCE-free
+-- manifest, ## user module in a JUCE-coupled one.
+local MODULE_TABLES = { 'modules', 'user module' }
 
 local is_windows = vim.fn.has('win32') == 1
 local PLATFORM = is_windows and 'win' or 'mac'
 
--- JUCE's fixed per-format artefact layout. {artefacts} is
+-- Per-format artefact layout of each toolchain. A manifest with a jucePath
+-- builds through JUCE's juce_add_* functions: {artefacts} is
 -- <buildDir>/<targetName>_artefacts/<buildType> -- JUCE names the artefact
 -- directory after the CMake target, which the manifest declares separately
--- from the product name it may not be a legal identifier for -- and {name}
--- is the PRODUCT_NAME.
+-- from the product name it may not be a legal identifier for. A JUCE-free
+-- manifest builds through the JAM blocks (jam/cast/jam.cast), which write
+-- every product straight into <buildDir>. {name} is the PRODUCT_NAME.
 -- A format without an entry for the host platform is not a target there.
 local FORMAT_LAYOUT = {
-  Standalone = { type = 'executable',
-                 mac = '{artefacts}/Standalone/{name}.app/Contents/MacOS/{name}',
-                 win = '{artefacts}/Standalone/{name}.exe' },
-  VST3 = { type = 'plugin',
-           mac = '{artefacts}/VST3/{name}.vst3/Contents/MacOS/{name}',
-           win = '{artefacts}/VST3/{name}.vst3/Contents/x86_64-win/{name}.vst3' },
-  AU = { type = 'plugin',
-         mac = '{artefacts}/AU/{name}.component/Contents/MacOS/{name}' },
-  AAX = { type = 'plugin',
-          mac = '{artefacts}/AAX/{name}.aaxplugin/Contents/MacOS/{name}',
-          win = '{artefacts}/AAX/{name}.aaxplugin/Contents/x64/{name}.aaxplugin' },
-  VST = { type = 'plugin',
-          mac = '{artefacts}/VST/{name}.vst/Contents/MacOS/{name}',
-          win = '{artefacts}/VST/{name}.dll' },
-  CLAP = { type = 'plugin',
-           mac = '{buildDir}/{name}.clap/Contents/MacOS/{name}',
-           win = '{buildDir}/{name}.clap' },
+  juce = {
+    Standalone = { type = 'executable',
+                   mac = '{artefacts}/Standalone/{name}.app/Contents/MacOS/{name}',
+                   win = '{artefacts}/Standalone/{name}.exe' },
+    VST3 = { type = 'plugin',
+             mac = '{artefacts}/VST3/{name}.vst3/Contents/MacOS/{name}',
+             win = '{artefacts}/VST3/{name}.vst3/Contents/x86_64-win/{name}.vst3' },
+    AU = { type = 'plugin',
+           mac = '{artefacts}/AU/{name}.component/Contents/MacOS/{name}' },
+    AAX = { type = 'plugin',
+            mac = '{artefacts}/AAX/{name}.aaxplugin/Contents/MacOS/{name}',
+            win = '{artefacts}/AAX/{name}.aaxplugin/Contents/x64/{name}.aaxplugin' },
+    VST = { type = 'plugin',
+            mac = '{artefacts}/VST/{name}.vst/Contents/MacOS/{name}',
+            win = '{artefacts}/VST/{name}.dll' },
+    CLAP = { type = 'plugin',
+             mac = '{buildDir}/{name}.clap/Contents/MacOS/{name}',
+             win = '{buildDir}/{name}.clap' },
+  },
+  jam = {
+    Standalone = { type = 'executable',
+                   mac = '{buildDir}/{name}.app/Contents/MacOS/{name}',
+                   win = '{buildDir}/{name}.exe' },
+    VST3 = { type = 'plugin',
+             mac = '{buildDir}/{name}.vst3/Contents/MacOS/{name}',
+             win = '{buildDir}/{name}.vst3/Contents/x86_64-win/{name}.vst3' },
+    AU = { type = 'plugin',
+           mac = '{buildDir}/{name}.component/Contents/MacOS/{name}' },
+    AAX = { type = 'plugin',
+            mac = '{buildDir}/{name}.aaxplugin/Contents/MacOS/{name}',
+            win = '{buildDir}/{name}.aaxplugin/Contents/x64/{name}.aaxplugin' },
+    VST = { type = 'plugin',
+            mac = '{buildDir}/{name}.vst/Contents/MacOS/{name}',
+            win = '{buildDir}/{name}.dll' },
+    CLAP = { type = 'plugin',
+             mac = '{buildDir}/{name}.clap/Contents/MacOS/{name}',
+             win = '{buildDir}/{name}.clap' },
+  },
 }
 
--- Non-plugin JUCE target functions produce exactly one artefact.
+-- Non-plugin target-creation blocks produce exactly one artefact: JUCE's
+-- ## cmake juceTargetFunction, or JAM's ## cmake targetType.
 local APPLICATION_LAYOUT = {
   juce_add_console_app = { type = 'executable',
                            mac = '{artefacts}/{name}',
@@ -64,6 +92,12 @@ local APPLICATION_LAYOUT = {
   juce_add_gui_app = { type = 'executable',
                        mac = '{artefacts}/{name}.app/Contents/MacOS/{name}',
                        win = '{artefacts}/{name}.exe' },
+  ['console-app'] = { type = 'executable',
+                      mac = '{buildDir}/{name}',
+                      win = '{buildDir}/{name}.exe' },
+  ['gui-app'] = { type = 'executable',
+                  mac = '{buildDir}/{name}.app/Contents/MacOS/{name}',
+                  win = '{buildDir}/{name}.exe' },
 }
 
 local EXECUTABLE_LAYOUT = {
@@ -166,14 +200,14 @@ end
 
 local function getLayouts(cmake, formats)
   if formats then
+    local formatLayout = FORMAT_LAYOUT[cmake.jucePath and 'juce' or 'jam']
     local layouts = {}
     for _, format in ipairs(getColumn(formats.rows, 'value')) do
-      layouts[#layouts + 1] = { name = format, layout = FORMAT_LAYOUT[format] }
+      layouts[#layouts + 1] = { name = format, layout = formatLayout[format] }
     end
     return layouts
   end
-  local layout = EXECUTABLE_LAYOUT
-  if cmake.juceTargetFunction ~= nil then layout = APPLICATION_LAYOUT[cmake.juceTargetFunction] end
+  local layout = APPLICATION_LAYOUT[cmake.juceTargetFunction or cmake.targetType] or EXECUTABLE_LAYOUT
   return { { name = cmake.productName, layout = layout } }
 end
 
@@ -213,12 +247,13 @@ local function getLaunch(targets)
   return launch
 end
 
--- Each ## user module row names its own root: the module lives at
--- <root>/<name>.
-local function getUserModules(rows, variables)
+-- Each module row names its own root: the module lives at <root>/<name>.
+local function getUserModules(byHeading, variables)
   local modules = {}
-  for _, record in ipairs(rows) do
-    modules[#modules + 1] = { name = record.name, root = getPath(record.root, variables) .. '/' .. record.name }
+  for _, heading in ipairs(MODULE_TABLES) do
+    for _, record in ipairs(getRows(byHeading, heading)) do
+      modules[#modules + 1] = { name = record.name, root = getPath(record.root, variables) .. '/' .. record.name }
+    end
   end
   return modules
 end
@@ -335,7 +370,7 @@ end
 local function getVariables(root, cmake)
   local variables = { CMAKE_CURRENT_SOURCE_DIR = root }
   variables.CAST_JUCE_PATH = cmake.jucePath and getPath(cmake.jucePath, variables) or nil
-  variables.CAST_USER_MODULE_PATH = getPath(cmake.userModulePath, variables)
+  variables.CAST_MODULE_PATH = getPath(cmake.modulePath, variables)
   return variables
 end
 
@@ -365,7 +400,7 @@ function M.build(root, selection)
     toolchain = { name = 'cast', manifest = M.TOOLCHAIN_MANIFEST },
     dependencies = {
       juce = cmake.jucePath and { root = variables.CAST_JUCE_PATH, modules = getColumn(getRows(byHeading, 'juce module'), 'value') } or nil,
-      user = { root = variables.CAST_USER_MODULE_PATH, modules = getUserModules(getRows(byHeading, 'user module'), variables) },
+      user = { root = variables.CAST_MODULE_PATH, modules = getUserModules(byHeading, variables) },
     },
     configurations = configurations,
     targets = targets,

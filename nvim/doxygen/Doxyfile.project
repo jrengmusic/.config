@@ -79,7 +79,18 @@ PREDEFINED             = WIN32=1                                        \
                          JUCE_END_IGNORE_WARNINGS_MSVC=                 \
                          JUCE_BEGIN_IGNORE_WARNINGS_GCC_LIKE(...)=      \
                          JUCE_END_IGNORE_WARNINGS_GCC_LIKE=             \
-                         JAM_VULKAN_RUNTIME_SHADER_COMPILER=1
+                         JAM_VULKAN_RUNTIME_SHADER_COMPILER=1           \
+                         JAM_MAC=1                                      \
+                         JAM_WINDOWS=1                                  \
+                         JAM_LINUX=1                                    \
+                         JAM_API=                                       \
+                         JAM_CALLTYPE=                                  \
+                         JAM_CDECL=                                     \
+                         JAM_FORCE_INLINE=inline                        \
+                         JAM_NO_INLINE=                                 \
+                         JAM_ANALYZER_NORETURN=                         \
+                         JAM_DECLARE_NON_COPYABLE(className)=           \
+                         JAM_DECLARE_NON_MOVABLE(className)=
 
 #---------------------------------------------------------------------------
 # Graphs

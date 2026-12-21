@@ -52,6 +52,7 @@ local COMMON_LIB_EXCLUDES = {
   '*/codebase-for-dummies/*',
   '*/automation/*',
   '*/cast/template/*',
+  '*/generated/*',
 }
 
 local VENDOR_DIR_NAMES = {
@@ -67,6 +68,10 @@ local VENDOR_DIR_NAMES = {
   'vulkan',
   'spv',
   'clap',
+  'flac',
+  'oggvorbis',
+  'box2d',
+  'quickjs',
 }
 
 -- Formats combined exclude list as a Doxygen multiline value string.
@@ -181,6 +186,7 @@ local function make_juce_doxyfile(juce, output)
 end
 
 -- Reads TEMPLATE_LIB, substitutes __MARKERS__, writes to a temp file. Returns temp path.
+-- TEMPLATE_LIB is self-contained: no base Doxyfile, so a JUCE-free project builds it too.
 -- TAGFILES path: relative from {lib}/docs/ (cwd) to the JUCE root, computed via relpath().
 -- HTML-side gets one extra '..': generated HTML pages live in {lib}/docs/html/, one level
 -- deeper than cwd, so doxygen resolves that half relative to the html/ output dir.
@@ -191,11 +197,9 @@ local function make_lib_doxyfile(juce, lib_root, name, brief, output)
   tf:close()
 
   local tagfiles = ''
-  local base_doxyfile = lib_root .. '/docs/doxygen/Doxyfile'
   if juce ~= nil then
     local juce_rel = relpath(lib_root .. '/docs', juce.root)
     tagfiles = juce_rel .. '/docs/tagfile.xml=../' .. juce_rel .. '/docs/html'
-    base_doxyfile = juce.doxyfile
   end
 
   content = content:gsub('__PROJECT_NAME__',  name)
@@ -207,8 +211,6 @@ local function make_lib_doxyfile(juce, lib_root, name, brief, output)
   content = content:gsub('__EXCLUDE_PATTERNS__', format_exclude_patterns())
   content = content:gsub('__GENERATE_HTML__',    output.generate_html)
   content = content:gsub('__HAVE_DOT__',         output.have_dot)
-  local base_text = get_base_doxyfile_text(base_doxyfile)
-  content = content:gsub('__JUCE_DOXYFILE__', function() return base_text end)
 
   local tmp = vim.fn.tempname()
   local out = io.open(tmp, 'w')
@@ -368,9 +370,22 @@ local function run_in_terminal(juce, juce_doxy_tmp, lib_doxy_tmp, lib_root, proj
   vim.cmd('startinsert')
 end
 
+-- A root holding one of these files is a framework root: JAM declares
+-- modules.md, KANJUT and CIUM declare user-modules-info.md.
+local FRAMEWORK_MANIFESTS = { 'modules.md', 'user-modules-info.md' }
+
+local function is_framework_root(root)
+  for _, name in ipairs(FRAMEWORK_MANIFESTS) do
+    if vim.fn.filereadable(root .. '/' .. name) == 1 then return true end
+  end
+  return false
+end
+
 -- Force clean rebuild of JUCE + library (HTML+XML) + project (XML).
+-- Inside a framework root (no project state), the library docs alone.
 function M.build(root)
   local project = get_project(root)
+  local framework_root = normalize_path(root or vim.fn.getcwd())
   if project then
     root = normalize_path(project.manifest.root)
     local lib_root = M.detect_lib_root(root)
@@ -380,8 +395,11 @@ function M.build(root)
     local proj_tmp = make_project_doxyfile(juce, lib_root, root)
     local proj_dir = ensure_project_docs_dir(root)
     run_in_terminal(juce, juce_tmp, lib_tmp, lib_root, proj_tmp, proj_dir)
+  elseif is_framework_root(framework_root) then
+    run_in_terminal(nil, nil, make_lib_doxyfile_for(nil, framework_root, OUTPUTS.full), framework_root, nil, nil)
   else
-    vim.notify('[doxygen] No project state here: a project needs project-info.md and cast/spell.md', vim.log.levels.WARN)
+    vim.notify('[doxygen] No project or framework root here: a project needs project-info.md, a framework root '
+      .. table.concat(FRAMEWORK_MANIFESTS, ' or '), vim.log.levels.WARN)
   end
 end
 

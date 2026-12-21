@@ -1,47 +1,168 @@
 # Doxyfile.lib — JRENG framework library template
 # Generated per-lib by doxygen.lua — do not run directly.
-# Ground of truth: JUCE/docs/doxygen/Doxyfile (inlined below by doxygen.lua).
+# Self-contained: no external base Doxyfile. Output settings carried from
+# JUCE/docs/doxygen/Doxyfile (doxygen -x, 1.18.0); JUCE paths, JUCE HTML
+# assets and JUCE-only aliases left out.
 # Run from: {lib}/docs/   (OUTPUT_DIRECTORY blank → cwd)
 # Output:   {lib}/docs/html/  {lib}/docs/xml/  {lib}/docs/tagfile.xml
 #           {lib}/DOCS.html   (root redirect, written by build-doxygen.sh)
 #
 # Substitution markers (applied by doxygen.lua):
-#   JUCE_DOXYFILE, PROJECT_NAME, PROJECT_BRIEF
-#   INPUT, TAGFILES, DOT_MAX_NODES, DOT_NUM_THREADS, EXCLUDE_PATTERNS,
-#   GENERATE_HTML, HAVE_DOT
+#   PROJECT_NAME, PROJECT_BRIEF, INPUT, TAGFILES, DOT_MAX_NODES,
+#   DOT_NUM_THREADS, EXCLUDE_PATTERNS, GENERATE_HTML, HAVE_DOT
 
-__JUCE_DOXYFILE__
-
-PREDEFINED += KUASSA_VULKAN_RUNTIME_SHADER_COMPILER=1
-PREDEFINED += JAM_VULKAN_RUNTIME_SHADER_COMPILER=1
-PREDEFINED += JUCE_WINDOWS=1
 #---------------------------------------------------------------------------
-# Per-lib overrides
+# Project
 #---------------------------------------------------------------------------
 
 PROJECT_NAME           = "__PROJECT_NAME__"
 PROJECT_BRIEF          = "__PROJECT_BRIEF__"
-PROJECT_ICON           =
 OUTPUT_DIRECTORY       =
+ABBREVIATE_BRIEF       =
+JAVADOC_AUTOBRIEF      = YES
+BUILTIN_STL_SUPPORT    = YES
+GROUP_NESTED_COMPOUNDS = YES
+
+#---------------------------------------------------------------------------
+# Build
+#---------------------------------------------------------------------------
+
+EXTRACT_ALL            = YES
 EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+EXTRACT_LOCAL_CLASSES  = NO
+HIDE_FRIEND_COMPOUNDS  = YES
+HIDE_IN_BODY_DOCS      = YES
+CASE_SENSE_NAMES       = YES
+SHOW_HEADERFILE        = NO
+SHOW_INCLUDE_FILES     = NO
+SORT_MEMBER_DOCS       = NO
+SORT_GROUP_NAMES       = YES
+GENERATE_TODOLIST      = NO
+GENERATE_TESTLIST      = NO
+GENERATE_BUGLIST       = NO
+MAX_INITIALIZER_LINES  = 32
+SHOW_NAMESPACES        = NO
+
+#---------------------------------------------------------------------------
+# Messages
+#---------------------------------------------------------------------------
+
+QUIET                  = YES
+WARN_AS_ERROR          = NO
+
+#---------------------------------------------------------------------------
+# Input
+#---------------------------------------------------------------------------
+
 INPUT                  = __INPUT__
 STRIP_FROM_PATH        = __INPUT__
 FILE_PATTERNS          = *.h *.mm
 RECURSIVE              = YES
+EXCLUDE_SYMLINKS       = YES
 EXCLUDE_PATTERNS       = __EXCLUDE_PATTERNS__
+EXCLUDE_SYMBOLS        = detail
+IMPLICIT_DIR_DOCS      = NO
+
+#---------------------------------------------------------------------------
+# Source browsing
+#---------------------------------------------------------------------------
+
+REFERENCED_BY_RELATION = YES
+REFERENCES_RELATION    = YES
+VERBATIM_HEADERS       = NO
+
+#---------------------------------------------------------------------------
+# HTML
+#---------------------------------------------------------------------------
+
 GENERATE_HTML          = __GENERATE_HTML__
-HAVE_DOT               = __HAVE_DOT__
 HTML_OUTPUT            = html
-HTML_HEADER            =
-HTML_FOOTER            =
-HTML_EXTRA_STYLESHEET  =
-HTML_EXTRA_FILES       =
+HTML_COLORSTYLE        = TOGGLE
+HTML_DYNAMIC_MENUS     = NO
+HTML_COPY_CLIPBOARD    = NO
+HTML_INDEX_NUM_ENTRIES = 32
+GENERATE_TREEVIEW      = NO
+USE_MATHJAX            = YES
+MATHJAX_RELPATH        = http://www.mathjax.org/mathjax
+
+#---------------------------------------------------------------------------
+# LaTeX / XML
+#---------------------------------------------------------------------------
+
+GENERATE_LATEX         = NO
 GENERATE_XML           = YES
 XML_OUTPUT             = xml
-GENERATE_LATEX         = NO
-USE_MATHJAX            = YES
+XML_PROGRAMLISTING     = NO
+
+#---------------------------------------------------------------------------
+# Preprocessing
+#---------------------------------------------------------------------------
+
+MACRO_EXPANSION        = YES
+PREDEFINED             = DOXYGEN=1                                                   \
+                         JAM_MAC=1                                                   \
+                         JAM_WINDOWS=1                                               \
+                         JAM_LINUX=1                                                 \
+                         JAM_API=                                                    \
+                         JAM_CALLTYPE=                                               \
+                         JAM_CDECL=                                                  \
+                         JAM_FORCE_INLINE=inline                                     \
+                         JAM_NO_INLINE=                                              \
+                         JAM_ANALYZER_NORETURN=                                      \
+                         JAM_DECLARE_NON_COPYABLE(className)=                        \
+                         JAM_DECLARE_NON_MOVABLE(className)=                         \
+                         JAM_VULKAN_RUNTIME_SHADER_COMPILER=1                        \
+                         KUASSA_VULKAN_RUNTIME_SHADER_COMPILER=1                     \
+                         WIN32=1                                                     \
+                         JUCE_WIN32=1                                                \
+                         JUCE_WINDOWS=1                                              \
+                         JUCE_MAC=1                                                  \
+                         JUCE_IOS=1                                                  \
+                         JUCE_ANDROID=1                                              \
+                         JUCE_LINUX=1                                                \
+                         JUCE_API=                                                   \
+                         JUCE_CALLTYPE=                                              \
+                         JUCE_CDECL=                                                 \
+                         JUCE_DECLARE_NON_COPYABLE(className)=                       \
+                         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(className)=    \
+                         JUCE_COMPILER_SUPPORTS_NOEXCEPT=1                           \
+                         JUCE_COMPILER_SUPPORTS_NULLPTR=1                            \
+                         JUCE_COMPILER_SUPPORTS_MOVE_SEMANTICS=1                     \
+                         JUCE_COMPILER_SUPPORTS_INITIALIZER_LISTS=1                  \
+                         JUCE_COMPILER_SUPPORTS_VARIADIC_TEMPLATES=1                 \
+                         JUCE_COMPILER_SUPPORTS_OVERRIDE_AND_FINAL=1                 \
+                         JUCE_COMPILER_SUPPORTS_LAMBDAS=1                            \
+                         JUCE_MODAL_LOOPS_PERMITTED=1                                \
+                         JUCE_HAS_CONSTEXPR=1                                        \
+                         JUCE_CONSTEXPR=constexpr                                    \
+                         JUCE_IGNORE_MSVC(warnings)=                                 \
+                         JUCE_BEGIN_IGNORE_WARNINGS_LEVEL_MSVC(level,warnings)=      \
+                         JUCE_BEGIN_IGNORE_WARNINGS_MSVC(warnings)=                  \
+                         JUCE_END_IGNORE_WARNINGS_MSVC=                              \
+                         JUCE_BEGIN_IGNORE_WARNINGS_GCC_LIKE(...)=                   \
+                         JUCE_END_IGNORE_WARNINGS_GCC_LIKE=                          \
+                         JUCE_ENABLE_ALLOCATION_HOOKS=0
+
+#---------------------------------------------------------------------------
+# Cross-references
+#---------------------------------------------------------------------------
+
 GENERATE_TAGFILE       = tagfile.xml
 TAGFILES               = __TAGFILES__
+
+#---------------------------------------------------------------------------
+# Graphs
+#---------------------------------------------------------------------------
+
+HAVE_DOT               = __HAVE_DOT__
+COLLABORATION_GRAPH    = NO
+GROUP_GRAPHS           = NO
+INCLUDE_GRAPH          = NO
+INCLUDED_BY_GRAPH      = NO
+GRAPHICAL_HIERARCHY    = NO
+DIRECTORY_GRAPH        = NO
+DOT_IMAGE_FORMAT       = svg
 DOT_GRAPH_MAX_NODES    = __DOT_MAX_NODES__
 DOT_NUM_THREADS        = __DOT_NUM_THREADS__
-
+GENERATE_LEGEND        = NO
