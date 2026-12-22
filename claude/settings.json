@@ -1,38 +1,20 @@
 {
   "env": {
-    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5",
-    "ANTHROPIC_DEFAULT_FABLE_MODEL": "claude-fable-5-2",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-6",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-6",
     "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5",
-    "BASH_MAX_TIMEOUT_MS": "900000",
-    "ENABLE_TOOL_SEARCH": "true"
+    "ANTHROPIC_DEFAULT_FABLE_MODEL": "claude-fable-5-2",
+    "BASH_MAX_TIMEOUT_MS": "900000"
   },
-  "attribution": {
-    "commit": "",
-    "pr": "",
-    "sessionUrl": false
-  },
-  "includeGitInstructions": false,
   "permissions": {
     "allow": [
       "Bash(*)",
       "Read",
+      "Write",
       "Glob",
+      "Grep",
       "WebFetch(*)",
       "WebSearch(*)"
-    ],
-    "deny": [
-      "CronCreate",
-      "CronDelete",
-      "CronList",
-      "ScheduleWakeup",
-      "EnterWorktree",
-      "ExitWorktree",
-      "NotebookEdit",
-      "Edit",
-      "Write",
-      "Grep",
-      "TodoWrite"
     ],
     "ask": [
       "Bash(git restore*)",
@@ -41,17 +23,12 @@
       "Bash(git reset*)",
       "Bash(git stash*)",
       "Bash(git clean*)",
-      "Bash(git branch -D*)"
+      "Bash(git branch -D*)",
+      "Bash(python*)",
+      "Bash(python3*)",
+      "Bash(lua*)"
     ],
     "defaultMode": "bypassPermissions"
-  },
-  "model": "fable",
-  "skillOverrides": {
-    "dataviz": "off",
-    "claude-api": "off",
-    "schedule": "off",
-    "loop": "off",
-    "run": "off"
   },
   "hooks": {
     "SessionStart": [
@@ -59,7 +36,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"CAROL PROTOCOL ACTIVE — CAROL.md is loaded. Address the user as ARCHITECT. Be concise — no flattery, no emojis, no trailing summaries. Read @mentioned files, referenced paths, and project docs immediately, without asking. Never ask a question that a read can answer. Never assume. Never decide — correct course against CONTRACT. Before the plan locks, discuss before executing changes. After the lock, execute to the endpoint; a stop before it triggers CAROL.md Step Gate.\"}}'"
+            "command": "echo '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"CAROL PROTOCOL ACTIVE — CAROL.md is loaded. Address the user as ARCHITECT. Be concise — no flattery, no emojis, no trailing summaries. Read @mentioned files, referenced paths, and project docs immediately, without asking. Never ask a question that a read can answer. Never assume. A choice that the prompt of ARCHITECT, CONTRACT, or PROJECT DECISIONS answers is execution: do it to its end. Any other choice is a decision: it goes to ARCHITECT (CAROL.md Decision Gate). A locked plan executes to its endpoint; a stop before it triggers CAROL.md Step Gate.\"}}'"
           }
         ]
       }
@@ -69,57 +46,28 @@
     "type": "command",
     "command": "~/.carol/bin/carol-statusline.sh"
   },
-  "enabledPlugins": {
-    "lua-lsp@claude-plugins-official": true,
-    "cc-plugin-easel@builtin": false,
-    "cloudflare@cloudflare": true
-  },
-  "extraKnownMarketplaces": {
-    "carol-marketplace": {
-      "source": {
-        "source": "directory",
-        "path": "/Users/jreng/.carol/claude"
-      }
-    },
-    "cloudflare": {
-      "source": {
-        "source": "github",
-        "repo": "cloudflare/skills"
-      }
-    }
-  },
+  "enabledPlugins": {},
   "outputStyle": "CAROL",
   "effortLevel": "medium",
   "modelSettings": {
-    "claude-opus-5-5": {
-      "effortLevel": "high",
-      "autoCompactWindow": 500000
+    "claude-opus-5-6": {
+      "effortLevel": "high"
     },
     "claude-fable-5-2": {
-      "effortLevel": "high",
-      "autoCompactWindow": 600000
+      "effortLevel": "high"
     },
-    "claude-sonnet-5-5": {
+    "claude-sonnet-5-6": {
       "effortLevel": "medium"
     },
     "claude-haiku-5-5": {
       "effortLevel": "medium"
     }
   },
-  "autoCompactWindow": 600000,
   "promptSuggestionEnabled": false,
   "awaySummaryEnabled": false,
-  "tui": "fullscreen",
-  "voice": {
-    "enabled": false,
-    "mode": "hold"
-  },
   "skipDangerousModePermissionPrompt": true,
-  "theme": "custom:gfx",
-  "switchModelsOnFlag": false,
   "showTurnDuration": false,
-  "remoteControlAtStartup": true,
   "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
-  "voiceEnabled": false
+  "model": "fable"
 }
