@@ -68,6 +68,5 @@
   "skipDangerousModePermissionPrompt": true,
   "showTurnDuration": false,
   "inputNeededNotifEnabled": true,
-  "agentPushNotifEnabled": true,
-  "model": "fable"
+  "agentPushNotifEnabled": true
 }
